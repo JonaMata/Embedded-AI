@@ -34,10 +34,10 @@ plt.figure(figsize=(12, 6))
 for i in range(num_classes):
     idx = np.where(y_train.flatten() == i)[0][0]
     plt.subplot(2, 5, i + 1)
-    plt.imshow(x_train_gray[idx].squeeze(), cmap='gray')
+    plt.imshow(x_train[idx].squeeze())
     plt.title(class_names[i])
     plt.axis('off')
-plt.suptitle("Example Images for Each Class (Grayscale)")
+plt.suptitle("Example Images for Each Class")
 plt.show()
 
 # Show class distribution (training set only)
@@ -72,19 +72,31 @@ model = models.Sequential([
     # Block 3
     layers.Conv2D(128, (3, 3), padding='same', activation='relu', kernel_initializer='he_normal'),
     layers.BatchNormalization(),
+    layers.Conv2D(128, (3, 3), padding='same', activation='relu', kernel_initializer='he_normal'),
+    layers.BatchNormalization(),
     layers.MaxPooling2D((2, 2)),
     layers.Dropout(0.25),
+
+    # Block 4
+    layers.Conv2D(256, (3, 3), padding='same', activation='relu', kernel_initializer='he_normal'),
+    layers.BatchNormalization(),
+    layers.Conv2D(256, (3, 3), padding='same', activation='relu', kernel_initializer='he_normal'),
+    layers.BatchNormalization(),
+    layers.MaxPooling2D((2, 2)),
+    layers.Dropout(0.25),
+
 
     # Fully connected
     layers.Flatten(),
     layers.Dense(256, activation='relu', kernel_initializer='he_normal'),
+    layers.Dense(128, activation='relu', kernel_initializer='he_normal'),
     layers.BatchNormalization(),
     layers.Dropout(0.5),
     layers.Dense(num_classes, activation='softmax')
 ])
 
 model.compile(
-    optimizer=optimizers.Adam(learning_rate=1e-3),
+    optimizer=optimizers.SGD(learning_rate=0.01, momentum=0.9),
     loss='sparse_categorical_crossentropy',
     metrics=['accuracy']
 )
@@ -92,8 +104,8 @@ model.compile(
 model.summary()
 
 history = model.fit(
-    x_train_gray, y_train,
-    epochs=11,
+    x_train, y_train,
+    epochs=50,
     batch_size=128,
     validation_split=0.1, # 5000 images are used for validation
     verbose=1
@@ -126,11 +138,11 @@ plt.legend()
 plt.show()
 
 #Evaluate the model on test data
-test_loss, test_acc = model.evaluate(x_test_gray, y_test, verbose=2)
+test_loss, test_acc = model.evaluate(x_test, y_test, verbose=2)
 print(f"\nTest Accuracy: {test_acc * 100:.2f}%")
 
 #Confusion Matrix
-y_pred = np.argmax(model.predict(x_test_gray), axis=1)
+y_pred = np.argmax(model.predict(x_test), axis=1)
 y_true = y_test.flatten()
 
 cm = confusion_matrix(y_true, y_pred)
